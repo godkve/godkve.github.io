@@ -33,7 +33,9 @@ export const sinGrupo = productos => [...new Set(productos.flatMap(p => p.modelo
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function htmlConsolas(grupos, activo = '') {
+  // Cajonera de taller (07/12): cada consola es un cajón con su etiqueta, la foto, la cantidad y el tirador.
   return grupos.map(g => `<button class="console-tile" type="button" data-grupo="${esc(g.id)}" aria-pressed="${g.id === activo}">`
+    + `<span class="porta"><span>${esc(g.nombre)}</span></span>`
     + (g.foto ? `<img src="${esc(g.foto)}" alt="" width="72" height="72" loading="lazy">` : '<span class="console-tile-sin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/></svg></span>')
-    + `<span><strong>${esc(g.nombre)}</strong><small>${g.total} ${g.total === 1 ? 'repuesto' : 'repuestos'}</small></span></button>`).join('');
+    + `<small>${g.total} ${g.total === 1 ? 'repuesto' : 'repuestos'}</small><span class="tirador" aria-hidden="true"></span></button>`).join('');
 }
