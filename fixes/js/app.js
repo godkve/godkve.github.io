@@ -1,6 +1,6 @@
 import {iniciarRadar,medir} from './radar.js';
-import {htmlRelacionados,iniciarRelacionados} from './relacionados.js';
-let reglasRelacionadas,mostrarRelacionados=()=>{};
+import {htmlRelacionados,htmlCarritoRelacionados,iniciarRelacionados} from './relacionados.js';
+let reglasRelacionadas;
 import {telefonoArgentino,nuevoNumero} from './pedido.js';
 const numeroPedido=nuevoNumero();
 import { validarCatalogo, crearCarrito, resumen, moneda, mensajePedido, enlaceWhatsApp, evaluarMayorista, MAX_CANTIDAD } from './carrito.js';
@@ -39,10 +39,11 @@ function actualizarCarrito(){
   invalidate();const r=resumen(carrito.items,productos);
   $('#cart-items').innerHTML=r.lineas.length?r.lineas.map(i=>`<article class="cart-row">${foto(i.producto)}<div><p class="code">${esc(i.id)}</p><h3>${esc(i.producto.nombre)}</h3><div class="cart-row-controls">${qtyControl(i.id,i.cantidad,'cart')}<button class="text-button" type="button" data-quitar="${esc(i.id)}" aria-label="Quitar ${esc(i.producto.nombre)}">Quitar</button></div><p class="cart-price">${i.subtotal===null?'Precio a confirmar':`${moneda(i.producto.precio)} c/u · ${moneda(i.subtotal)}`}</p></div></article>`).join(''):`<div class="cart-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v14H4zM8 7V3h8v4"/></svg><h3>Tu próximo pedido empieza acá.</h3><p>Buscá por código o modelo y agregá las cantidades que necesitás.</p><button class="button secondary" type="button" id="seguir-buscando">Buscar repuestos</button></div>`;
   $('#pedido-form').hidden=!r.lineas.length;
+  $('#cart-related').innerHTML=htmlCarritoRelacionados(carrito.items,productos,reglasRelacionadas);
   actualizarResumen(r);
   $('#seguir-buscando')?.addEventListener('click',()=>{$('#carrito').close();$('#catalogo').scrollIntoView();$('#buscar').focus({preventScroll:true});});
 }
-function agregar(id,n=1){const antes=resumen(carrito.items,productos).cantidad;carrito.agregar(id,n);actualizarCarrito();const cambio=resumen(carrito.items,productos).cantidad-antes;toast(cambio?`${cambio} ${cambio===1?'unidad agregada':'unidades agregadas'} · ${id}`:`Máximo ${MAX_CANTIDAD} unidades por código.`);$('#abrir-carrito').classList.remove('pulse');requestAnimationFrame(()=>$('#abrir-carrito').classList.add('pulse'));if(cambio)medir('agregar_carrito',id);if(cambio)mostrarRelacionados(productos.find(p=>p.id===id));}
+function agregar(id,n=1){const antes=resumen(carrito.items,productos).cantidad;carrito.agregar(id,n);actualizarCarrito();const cambio=resumen(carrito.items,productos).cantidad-antes;toast(cambio?`${cambio} ${cambio===1?'unidad agregada':'unidades agregadas'} · ${id}`:`Máximo ${MAX_CANTIDAD} unidades por código.`);$('#abrir-carrito').classList.remove('pulse');requestAnimationFrame(()=>$('#abrir-carrito').classList.add('pulse'));if(cambio)medir('agregar_carrito',id);}
 function consultaIngreso(p){return `<a class="stock-inquiry" href="${esc(enlaceWhatsApp(cfg.telefono,`Hola, Spot Fixes! Desde la página web quiero consultar el ingreso de ${p.nombre} [${p.id}], que figura sin stock.`).url)}" target="_blank" rel="noopener noreferrer">Consultar ingreso</a>`;}
 function mostrarProductos(reiniciar=true){
   if(reiniciar)paginaActual=1;
@@ -115,7 +116,7 @@ async function iniciar(){
     ['#modelo','#categoria','#orden','#solo-disponibles'].forEach(s=>$(s).addEventListener('change',mostrarProductos));$('#buscar').addEventListener('input',mostrarProductos);$('#filtros').addEventListener('submit',e=>e.preventDefault());
     $('#limpiar').addEventListener('click',()=>{$('#filtros').reset();setOptions($('#modelo'),modelosDisponibles(productos),'Todos los modelos');mostrarProductos();$('#buscar').focus();});
     for(const [selector,salto] of [['#pagina-anterior',-1],['#pagina-siguiente',1]])$(selector).addEventListener('click',()=>{paginaActual+=salto;mostrarProductos(false);$('#resultados').focus({preventScroll:true});$('#filtros').scrollIntoView({block:'start'});});
-    reglasRelacionadas=await fetch('data/relacionados.json').then(r=>r.json());mostrarRelacionados=iniciarRelacionados({productos,reglas:reglasRelacionadas,abrirFicha});
+    reglasRelacionadas=await fetch('data/relacionados.json').then(r=>r.json());iniciarRelacionados({abrirFicha,agregar:id=>agregar(id,1)});
     carrito=crearCarrito(productos,()=>localStorage);mostrarProductos();actualizarCarrito();$('#abrir-carrito').disabled=false;
   }catch(error){console.error(error);$('#resultados').textContent='No pudimos cargar el catálogo. Podés consultarnos por WhatsApp.';$('#sin-resultados').hidden=false;$$('[data-wa],[data-lista]').forEach(a=>{a.href='https://wa.me/5491122998385?text=Hola!%20Les%20escribo%20desde%20la%20web%20de%20Spot%20Fixes.';});}
 }
