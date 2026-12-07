@@ -1,8 +1,8 @@
 const ordenNombre=new Intl.Collator('es',{numeric:true});
 import { normalizar } from './carrito.js';
-export function filtrar(productos, { buscar = '', consola = '', modelo = '', categoria = '', soloDisponibles = false } = {}) {
+export function filtrar(productos, { buscar = '', consola = '', modelo = '', modelos = [], categoria = '', soloDisponibles = false } = {}) {
   const palabras = normalizar(buscar).split(/\s+/).filter(Boolean);
-  return productos.filter(p => (!soloDisponibles || p.stock === 'disponible') && (!consola || p.consola === consola) && (!modelo || p.modelos.includes(modelo)) && (!categoria || p.categoria === categoria) && palabras.every(s => normalizar([p.id,p.nombre,p.categoria,p.consola,...p.modelos,p.descripcion].join(' ')).includes(s)));
+  return productos.filter(p => (!soloDisponibles || p.stock === 'disponible') && (!consola || p.consola === consola) && (!modelo || p.modelos.includes(modelo)) && (!modelos.length || p.modelos.some(m => modelos.includes(m))) && (!categoria || p.categoria === categoria) && palabras.every(s => normalizar([p.id,p.nombre,p.categoria,p.consola,...p.modelos,p.descripcion].join(' ')).includes(s)));
 }
 export const modelosDisponibles = (productos, consola = '') => [...new Set(productos.filter(p=>!consola || p.consola === consola).flatMap(p=>p.modelos))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
 export function paginar(productos,{pagina=1,tamano=24,orden='destacados'}={}) {

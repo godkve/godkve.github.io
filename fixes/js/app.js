@@ -1,6 +1,8 @@
 import {iniciarRadar,medir} from './radar.js';
 import {htmlRelacionados,htmlCarritoRelacionados,iniciarRelacionados} from './relacionados.js';
 let reglasRelacionadas;
+import {GRUPOS,contarGrupos,htmlConsolas} from './consolas.js';
+let grupoActivo='';
 import {telefonoArgentino,nuevoNumero} from './pedido.js';
 const numeroPedido=nuevoNumero();
 import { validarCatalogo, crearCarrito, resumen, moneda, mensajePedido, enlaceWhatsApp, evaluarMayorista, escalaLinea, MAX_CANTIDAD } from './carrito.js';
@@ -46,9 +48,10 @@ function actualizarCarrito(){
 }
 function agregar(id,n=1){const antes=resumen(carrito.items,productos).cantidad;carrito.agregar(id,n);actualizarCarrito();const cambio=resumen(carrito.items,productos).cantidad-antes;toast(cambio?`${cambio} ${cambio===1?'unidad agregada':'unidades agregadas'} · ${id}`:`Máximo ${MAX_CANTIDAD} unidades por código.`);$('#abrir-carrito').classList.remove('pulse');requestAnimationFrame(()=>$('#abrir-carrito').classList.add('pulse'));if(cambio)medir('agregar_carrito',id);}
 function consultaIngreso(p){return `<a class="stock-inquiry" href="${esc(enlaceWhatsApp(cfg.telefono,`Hola, Spot Fixes! Desde la página web quiero consultar el ingreso de ${p.nombre} [${p.id}], que figura sin stock.`).url)}" target="_blank" rel="noopener noreferrer">Consultar ingreso</a>`;}
+function elegirGrupo(id){grupoActivo=id;$$('#por-consola [data-grupo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.grupo===id)));}
 function mostrarProductos(reiniciar=true){
   if(reiniciar)paginaActual=1;
-  const lista=filtrar(productos,{buscar:$('#buscar').value,consola:$('#consola').value,modelo:$('#modelo').value,categoria:$('#categoria').value,soloDisponibles:$('#solo-disponibles').checked});
+  const lista=filtrar(productos,{buscar:$('#buscar').value,consola:$('#consola').value,modelo:$('#modelo').value,modelos:GRUPOS.find(g=>g.id===grupoActivo)?.modelos||[],categoria:$('#categoria').value,soloDisponibles:$('#solo-disponibles').checked});
   const page=paginar(lista,{pagina:paginaActual,orden:$('#orden').value});paginaActual=page.pagina;
   $('#productos').innerHTML=page.items.map(p=>`<article class="product"><button class="product-picture" type="button" data-ficha="${esc(p.id)}" aria-label="Ver ficha de ${esc(p.nombre)}">${foto(p)}<span class="photo-action">VER FICHA ↗</span></button><div class="product-body"><p class="code">${esc(p.id)}</p><h3><button type="button" data-ficha="${esc(p.id)}">${esc(p.nombre)}</button></h3><p class="model-line">${esc(p.modelos.join(' / '))}</p><div class="product-price"><span class="price-kind">Venta local · ARS</span><span class="${p.precio===null?'price-null':'price-real'}">${p.precio===null?'Consultar precio':moneda(p.precio)}</span>${p.precio!==null&&p.mayor!==null&&p.mayor<p.precio?`<span class="price-tier">Desde ${data.mayorista.umbralCantidad} u.: <b>${moneda(p.mayor)}</b> c/u, efectivo</span>`:''}<span class="stock-note">${{disponible:'Disponible',consultar:'Stock a confirmar',agotado:'Sin stock'}[p.stock]}</span></div><div class="product-actions">${p.stock==='agotado'?consultaIngreso(p):qtyControl(p.id,1,'card')+`<button class="button primary" type="button" data-agregar="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al pedido">Agregar +</button>`}</div></div></article>`).join('');
   $('#resultados').textContent=`${page.total} ${page.total===1?'artículo':'artículos'}${page.total?' · mostrando '+page.desde+'–'+page.hasta:''}`;
@@ -113,9 +116,12 @@ async function iniciar(){
     $$('[data-horarios]').forEach(el=>el.textContent=cfg.horarios);
     $('#referencia').textContent=`Precios de Venta Local en pesos argentinos. Actualizados el ${new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(data.actualizado+'T12:00:00Z'))}. Disponibilidad a confirmar.`;
     setOptions($('#consola'),[...new Set(productos.map(p=>p.consola))],'Todas');setOptions($('#modelo'),modelosDisponibles(productos),'Todos');setOptions($('#categoria'),[...new Set(productos.map(p=>p.categoria))],'Todos');
-    $('#consola').addEventListener('change',()=>{setOptions($('#modelo'),modelosDisponibles(productos,$('#consola').value),'Todos');mostrarProductos();});
+    $('#consola').addEventListener('change',()=>{elegirGrupo('');setOptions($('#modelo'),modelosDisponibles(productos,$('#consola').value),'Todos');mostrarProductos();});
+    $('#modelo').addEventListener('change',()=>elegirGrupo(''));
+    $('#por-consola').innerHTML=htmlConsolas(contarGrupos(productos));
+    $('#por-consola').addEventListener('click',e=>{const b=e.target.closest('[data-grupo]');if(!b)return;const id=grupoActivo===b.dataset.grupo?'':b.dataset.grupo;elegirGrupo(id);const g=GRUPOS.find(x=>x.id===id);$('#consola').value=g?g.familia:'';setOptions($('#modelo'),modelosDisponibles(productos,$('#consola').value),'Todos');mostrarProductos();if(id)$('.results-bar').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
     ['#modelo','#categoria','#orden','#solo-disponibles'].forEach(s=>$(s).addEventListener('change',mostrarProductos));$('#buscar').addEventListener('input',mostrarProductos);$('#filtros').addEventListener('submit',e=>e.preventDefault());
-    $('#limpiar').addEventListener('click',()=>{$('#filtros').reset();setOptions($('#modelo'),modelosDisponibles(productos),'Todos');mostrarProductos();$('#buscar').focus();});
+    $('#limpiar').addEventListener('click',()=>{elegirGrupo('');$('#filtros').reset();setOptions($('#modelo'),modelosDisponibles(productos),'Todos');mostrarProductos();$('#buscar').focus();});
     for(const [selector,salto] of [['#pagina-anterior',-1],['#pagina-siguiente',1]])$(selector).addEventListener('click',()=>{paginaActual+=salto;mostrarProductos(false);$('#resultados').focus({preventScroll:true});$('#filtros').scrollIntoView({block:'start'});});
     reglasRelacionadas=await fetch('data/relacionados.json').then(r=>r.json());iniciarRelacionados({abrirFicha,agregar:id=>agregar(id,1)});
     carrito=crearCarrito(productos,()=>localStorage);mostrarProductos();actualizarCarrito();$('#abrir-carrito').disabled=false;
