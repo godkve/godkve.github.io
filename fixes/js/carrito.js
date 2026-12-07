@@ -102,6 +102,17 @@ export function evaluarMayorista(items, productos, {umbralCantidad=5,umbralMonto
   return {aplica:porMonto||codigos.length>0,porMonto,codigos,restante:Math.max(0,umbralMonto-r.total)};
 }
 
+// Escala por código en el carrito (07/12): con 5 o más del mismo código, o con el pedido sobre el monto
+// mayorista, muestra el precio por mayor; si faltan 1 o 2 unidades, avisa cuántas.
+export function escalaLinea(linea, {umbralCantidad=5}={}, porMonto=false) {
+  const p = linea?.producto;
+  if (!p || p.mayor == null || p.precio == null || !(p.mayor < p.precio)) return null;
+  const faltan = Math.max(0, umbralCantidad - linea.cantidad);
+  if (faltan === 0 || porMonto) return { estado: 'aplica', faltan: 0, precio: p.mayor, ahorro: (p.precio - p.mayor) * linea.cantidad };
+  if (faltan <= 2) return { estado: 'cerca', faltan, precio: p.mayor };
+  return null;
+}
+
 export function enlaceWhatsApp(telefono, mensaje) {
   if (!/^\d{8,15}$/.test(telefono)) throw new Error('Teléfono inválido.');
   const url = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
