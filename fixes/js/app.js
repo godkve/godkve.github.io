@@ -112,10 +112,10 @@ async function iniciar(){
     $$('[data-instagram]').forEach(el=>{if(/^https:\/\/(www\.)?instagram\.com\//.test(cfg.instagram||''))el.href=cfg.instagram;});
     $$('[data-horarios]').forEach(el=>el.textContent=cfg.horarios);
     $('#referencia').textContent=`Precios de Venta Local en pesos argentinos. Actualizados el ${new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(data.actualizado+'T12:00:00Z'))}. Disponibilidad a confirmar.`;
-    setOptions($('#consola'),[...new Set(productos.map(p=>p.consola))],'Todas las consolas');setOptions($('#modelo'),modelosDisponibles(productos),'Todos los modelos');setOptions($('#categoria'),[...new Set(productos.map(p=>p.categoria))],'Todos los repuestos');
-    $('#consola').addEventListener('change',()=>{setOptions($('#modelo'),modelosDisponibles(productos,$('#consola').value),'Todos los modelos');mostrarProductos();});
+    setOptions($('#consola'),[...new Set(productos.map(p=>p.consola))],'Todas');setOptions($('#modelo'),modelosDisponibles(productos),'Todos');setOptions($('#categoria'),[...new Set(productos.map(p=>p.categoria))],'Todos');
+    $('#consola').addEventListener('change',()=>{setOptions($('#modelo'),modelosDisponibles(productos,$('#consola').value),'Todos');mostrarProductos();});
     ['#modelo','#categoria','#orden','#solo-disponibles'].forEach(s=>$(s).addEventListener('change',mostrarProductos));$('#buscar').addEventListener('input',mostrarProductos);$('#filtros').addEventListener('submit',e=>e.preventDefault());
-    $('#limpiar').addEventListener('click',()=>{$('#filtros').reset();setOptions($('#modelo'),modelosDisponibles(productos),'Todos los modelos');mostrarProductos();$('#buscar').focus();});
+    $('#limpiar').addEventListener('click',()=>{$('#filtros').reset();setOptions($('#modelo'),modelosDisponibles(productos),'Todos');mostrarProductos();$('#buscar').focus();});
     for(const [selector,salto] of [['#pagina-anterior',-1],['#pagina-siguiente',1]])$(selector).addEventListener('click',()=>{paginaActual+=salto;mostrarProductos(false);$('#resultados').focus({preventScroll:true});$('#filtros').scrollIntoView({block:'start'});});
     reglasRelacionadas=await fetch('data/relacionados.json').then(r=>r.json());iniciarRelacionados({abrirFicha,agregar:id=>agregar(id,1)});
     carrito=crearCarrito(productos,()=>localStorage);mostrarProductos();actualizarCarrito();$('#abrir-carrito').disabled=false;
